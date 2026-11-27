@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Importador Pro</title>
+<meta name="theme-color" content="#c8102e">
+<meta name="description" content="Videojuego y simulador del proceso de importación. Elaborado por el Lic. Pedro Maceda.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Importador Pro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: juego de aula, directo y animado, en español peruano
+   IDEA: la ruta de un buque portacontenedores de China al Callao
+   PICTURE: mapa con el barco que avanza un puerto por cada nivel superado
+   COLOUR and TYPE: rojo contenedor, azul mar, amarillo carga; Saira Stencil para títulos, Archivo para texto
+   LAYOUT: barra superior, mapa, tarjeta del nivel, pestañas abajo como app móvil */
+:root{color-scheme:light dark;--red:#c8102e;--sea:#005c96;--sea2:light-dark(#d9ecf7,#0d2a3d);--yel:#ffc400;--bg:light-dark(#f4f7f9,#0e1418);--card:light-dark(#fff,#18222a);--ink:light-dark(#14181c,#eef2f5);--mut:light-dark(#56616b,#9fb0bd);--line:light-dark(#dfe5ea,#2a3742);--ok:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+header{background:var(--red);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:12px}
+header img{width:44px;height:44px;border-radius:10px}
+header h1{font:400 26px/1 'Saira Stencil One',Archivo,sans-serif;margin:0}
+header small{display:block;font-size:13px;opacity:.9}
+.coins{margin-left:auto;background:var(--yel);color:#14181c;font-weight:800;border-radius:99px;padding:6px 12px;white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+.map{background:var(--sea2);border-radius:0 0 18px 18px;margin:0 calc(-1*max(4vw,14px));overflow:hidden}
+.map svg{display:block;width:100%;height:auto}
+.prog{display:flex;gap:4px;margin:14px 0 6px}.prog i{flex:1;height:8px;border-radius:4px;background:var(--line)}.prog i.d{background:var(--ok)}.prog i.c{background:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+.step{font-weight:800;color:var(--red);font-size:14px}
+h2{font:400 30px/1.05 'Saira Stencil One',Archivo,sans-serif;margin:4px 0 10px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 8px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+.facts div{background:var(--bg);border-radius:10px;padding:8px 10px}.facts b{display:block;font-size:18px;white-space:nowrap}.facts span{font-size:13px;color:var(--mut)}
+.formula{border-left:4px solid var(--yel);background:var(--bg);padding:8px 12px;border-radius:0 10px 10px 0;font-weight:600}
+.q{font-weight:800;margin:16px 0 8px}
+input,select{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button{font:inherit;font-weight:800;min-height:46px;border-radius:12px;border:0;padding:10px 16px;cursor:pointer;background:var(--red);color:#fff}
+button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.opts{display:grid;gap:8px}.opts button{background:var(--card);color:var(--ink);border:2px solid var(--line);text-align:left;font-weight:600}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--card))}.opts button.bad{border-color:var(--red)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600;display:none}.msg.ok{display:block;background:color-mix(in srgb,var(--ok) 16%,transparent)}.msg.bad{display:block;background:color-mix(in srgb,var(--red) 14%,transparent)}
+.chan{display:grid;gap:8px}.chan div{border-radius:10px;padding:10px 12px;color:#fff;font-weight:600}
+nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px max(3vw,8px) max(8px,env(safe-area-inset-bottom));gap:6px;z-index:5}
+nav button{flex:1;background:transparent;color:var(--mut);font-size:14px;padding:6px}nav button.on{color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.dl{position:fixed;right:14px;bottom:86px;z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;border-radius:99px;padding:10px 18px}
+.dl svg{width:20px;height:20px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}.sheet .card{max-width:520px;width:100%;margin:0;border-radius:18px 18px 0 0;max-height:90vh;overflow:auto}
+.res{display:grid;gap:0}.res div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.res div b{white-space:nowrap;text-align:right}
+.res .tot{font-size:20px;font-weight:800;color:var(--red);border:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{font-size:14px;font-weight:600;color:var(--mut);display:block}
+.big{font:400 clamp(34px,9vw,52px)/1 'Saira Stencil One',Archivo,sans-serif;color:var(--red)}
+.cert{text-align:center;border:3px double var(--red)}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:18px 0}
+.splash{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:flex;flex-direction:column}
+.splash img{width:100%;max-height:52vh;object-fit:cover;display:block}
+.sp-b{padding:20px max(5vw,18px) 32px;max-width:640px;margin:0 auto;width:100%}.sp-b h2{font-size:clamp(34px,9vw,48px);color:var(--red)}.sp-b button{width:100%;font-size:18px;min-height:54px}
+.splash.out{display:none}
+.dlbig{width:100%;font-size:19px;min-height:58px;background:#1f8a4c}
+.contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;align-items:center}
+.contact figure{margin:0;text-align:center}.contact img{width:100%;max-width:200px;border-radius:12px;background:#fff;padding:8px}.contact figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.hide{display:none}
+.autor{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}.autor img{width:120px;border-radius:12px;display:block}
+@media(max-width:480px){.autor{grid-template-columns:1fr}.autor img{width:150px}}
+#ship{transition:transform 1.2s ease-in-out}
+@media(prefers-reduced-motion:reduce){#ship{transition:none}}
+</style>
+</head>
+<body>
+<div class="splash" id="splash">
+  <img src="portada.jpg" alt="Buque portacontenedores de China a Perú · SURETRADE">
+  <div class="sp-b"><h2>Importador Pro</h2><p>Aprende el proceso de importación de China a Perú jugando: tributos, control aduanero, documentos y gastos logísticos.</p>
+  <p><small>Elaborado por el Lic. Pedro Maceda · SURETRADE SAC</small></p><button id="sp-dl" class="dlbig">⬇ Descargar app al celular</button><button id="sp-go" class="alt" style="width:100%;margin-top:10px">Empezar a jugar</button></div>
+</div>
+<header>
+  <img src="icon-192.png" alt="">
+  <div><h1>Importador Pro</h1><small>Elaborado por el Lic. Pedro Maceda</small></div>
+  <div class="coins" id="coins">0 pts</div>
+</header>
+
+<main>
+<div class="map" aria-label="Ruta del barco de China a Perú">
+<svg viewBox="0 0 400 150" role="img">
+  <rect width="400" height="150" fill="var(--sea2)"/>
+  <path d="M0 0H70Q92 30 78 60Q66 92 84 150H0Z" fill="#c9b48a"/>
+  <path d="M400 0H336Q318 40 330 80Q340 118 322 150H400Z" fill="#c9b48a"/>
+  <text x="12" y="22" font-size="13" font-weight="800" fill="#14181c">CHINA</text>
+  <text x="344" y="22" font-size="13" font-weight="800" fill="#14181c">PERÚ</text>
+  <text x="338" y="140" font-size="10" fill="#14181c">Callao</text>
+  <text x="8" y="140" font-size="10" fill="#14181c">Shanghái</text>
+  <path id="route" d="M84 112C150 40 250 140 326 106" fill="none" stroke="var(--sea)" stroke-width="2" stroke-dasharray="4 5"/>
+  <g id="dots"></g>
+  <g id="ship"><g transform="translate(-22,-24)">
+    <rect x="9" y="4" width="8" height="7" fill="#ffc400"/><rect x="18" y="4" width="8" height="7" fill="#fff" stroke="#14181c" stroke-width=".5"/>
+    <rect x="5" y="12" width="8" height="7" fill="#c8102e"/><rect x="14" y="12" width="8" height="7" fill="#0096c7"/><rect x="23" y="12" width="8" height="7" fill="#ffc400"/><rect x="32" y="12" width="7" height="7" fill="#fff" stroke="#14181c" stroke-width=".5"/>
+    <path d="M0 19H44L38 28H6Z" fill="#14181c"/>
+  </g></g>
+</svg>
+</div>
+
+<section id="v-juego">
+  <div class="prog" id="prog"></div>
+  <div id="level"></div>
+</section>
+
+<section id="v-sim" class="hide">
+  <div class="card">
+    <h2>Simulador libre</h2>
+    <p>Escribe los datos de tu propia importación y la app calcula los 7 pasos al instante. Los valores iniciales son del caso licuadoras.</p>
+    <div class="grid2">
+      <div><label for="s-merc">Mercancía</label><input id="s-merc" value="Licuadoras"></div>
+      <div><label for="s-cant">Cantidad (unidades)</label><input id="s-cant" type="number" inputmode="decimal" value="500"></div>
+      <div><label for="s-fob">FOB unitario (USD)</label><input id="s-fob" type="number" inputmode="decimal" value="40"></div>
+      <div><label for="s-flete">Flete (USD)</label><input id="s-flete" type="number" inputmode="decimal" value="3200"></div>
+      <div><label for="s-seg">Seguro (USD)</label><input id="s-seg" type="number" inputmode="decimal" value="300"></div>
+      <div><label for="s-adv">Ad valorem (%)</label><input id="s-adv" type="number" inputmode="decimal" value="6"></div>
+      <div><label for="s-isc">ISC (%)</label><input id="s-isc" type="number" inputmode="decimal" value="0"></div>
+      <div><label for="s-de">Derecho específico + antidumping (USD)</label><input id="s-de" type="number" inputmode="decimal" value="0"></div>
+      <div><label for="s-ipm">IPM (%)</label><input id="s-ipm" type="number" inputmode="decimal" value="2.5"></div>
+      <div><label for="s-igv">IGV (%)</label><input id="s-igv" type="number" inputmode="decimal" value="15.5"></div>
+      <div><label for="s-perc">Percepción</label><select id="s-perc"><option value="10">1.ª importación · 10%</option><option value="3.5">Importador frecuente · 3.5%</option><option value="5">Bienes usados · 5%</option></select></div>
+      <div><label for="s-gast">Gastos en tierra (USD)</label><input id="s-gast" type="number" inputmode="decimal" value="1150"></div>
+      <div><label for="s-pvp">Precio de venta unitario (USD)</label><input id="s-pvp" type="number" inputmode="decimal" value="135"></div>
+      <div><label for="s-tc">Tipo de cambio (S/ por USD)</label><input id="s-tc" type="number" inputmode="decimal" value="3.6"></div>
+    </div>
+  </div>
+  <div class="card"><div class="res" id="s-out"></div></div>
+</section>
+
+<section id="v-guia" class="hide">
+  <div class="card autor">
+    <img src="autor.jpg" alt="Lic. Pedro Maceda Rasmussen">
+    <div><div class="step">Autor de la app</div><h2>Lic. Pedro Maceda Rasmussen</h2>
+    <p>Director Ejecutivo de SURETRADE SAC – Gestiones Empresariales. Especialista en comercio exterior y aduanas con más de 20 años de experiencia, docente, conferencista y autor de una metodología para importadores.</p></div>
+  </div>
+  <div class="card">
+    <h2>Guía rápida</h2>
+    <h3>Fórmulas del proceso</h3>
+    <div class="res" id="g-form"></div>
+  </div>
+  <div class="card">
+    <h3>Canales de control aduanero</h3>
+    <div class="chan">
+      <div style="background:#1f8a4c">Verde: cero control, carga liberada, levante autorizado.</div>
+      <div style="background:#e07000">Naranja: revisión documentaria (ajuste de valor).</div>
+      <div style="background:#c8102e">Rojo: revisión documentaria y física (mala clasificación, duda razonable, acta de inmovilización o incautación).</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Enlaces SUNAT</h3>
+    <p><a href="http://www.aduanet.gob.pe/itarancel/arancelS01Alias">Tratamiento arancelario</a>: verifica si tu producto es mercancía restringida o prohibida.</p>
+    <p><a href="https://ww3.sunat.gob.pe/aduanas/informli/ildua.htm">Consulta de DAM</a>: busca declaraciones de referencia para tu producto.</p>
+  </div>
+  <div class="card">
+    <h3>Contacto y aliados</h3>
+    <div class="contact">
+      <figure><img src="qr.png" alt="Código QR de contacto del Lic. Pedro Maceda"><figcaption>Escanea el QR para ver los enlaces y redes del Lic. Pedro Maceda</figcaption></figure>
+      <figure><a href="https://payhip.com/quimbastore"><img src="quimba.jpg" alt="Logo Quimba, ir a la tienda"></a><figcaption><a href="https://payhip.com/quimbastore">Visita la tienda Quimba</a><br>payhip.com/quimbastore</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<footer>Importador Pro · Elaborado por el Lic. Pedro Maceda Rasmussen · SURETRADE SAC<br>App educativa gratuita. Tasas referenciales según el material del curso; verifica siempre la normativa vigente.</footer>
+</main>
+
+<button class="dl" id="dl" aria-label="Descargar la app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>Descargar app</button>
+
+<nav>
+  <button class="on" data-v="juego">Juego</button>
+  <button data-v="sim">Simulador</button>
+  <button data-v="guia">Guía</button>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+  <div class="card">
+    <h2 id="sh-t">Instala la app gratis</h2>
+    <p id="sh-msg">Agrega Importador Pro a tu celular. Quedará con su ícono en la pantalla de inicio y funciona sin internet.</p>
+    <div id="sh-and"><h3>Android</h3><p>Abre este enlace en <b>Google Chrome</b> y vuelve a tocar <b>Descargar app</b>. Si no aparece la ventana, toca el menú ⋮ y elige <b>Instalar aplicación</b>.</p></div>
+    <div id="sh-ios"><h3>iPhone</h3><p>Apple no permite la descarga automática. En <b>Safari</b> toca <b>Compartir</b> (cuadro con flecha) y luego <b>Agregar a inicio</b>.</p></div>
+    <div class="row"><button id="sh-x">Entendido</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const f2=n=>Number(n).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd=n=>'USD '+f2(n), sol=n=>'S/ '+f2(n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Caso licuadoras (material del Lic. Pedro Maceda)
+const K={cant:500,fob:40,flete:3200,seg:300};
+K.fobT=K.cant*K.fob;K.cif=K.fobT+K.flete+K.seg;K.adv=K.cif*.06;K.base=K.cif+K.adv;K.ipm=K.base*.025;K.igv=K.base*.155;
+K.imp=K.adv+K.ipm+K.igv;K.perc=(K.cif+K.imp)*.10;K.gast=1150;K.total=K.cif+K.imp+K.perc+K.gast;K.unit=K.total/K.cant;K.venta=135*K.cant;K.marg=K.venta-K.total;
+
+const L=[
+ {s:'Paso 1 · País de origen',t:'Calcula el valor CIF',p:'Importas 500 licuadoras desde China por vía marítima, 2 toneladas en un contenedor de 40 pies.',
+  facts:[['500','unidades'],['USD 40','FOB unitario'],['USD 3,200','flete 1×40'],['USD 300','seguro']],
+  fx:'FOB total = FOB unitario × cantidad · CIF = FOB + flete + seguro',q:'¿Cuál es el valor CIF (base imponible) en USD?',a:K.cif},
+ {s:'Paso 1 · Verificación',t:'¿Puede entrar al país?',p:'Antes de comprar, verifica si el producto es mercancía restringida o prohibida.',
+  q:'¿Dónde lo verificas?',o:['En la plataforma SUNAT · Tratamiento arancelario, con la descripción del producto','Preguntando al proveedor chino','En la factura comercial','No hace falta verificar'],a:0,
+  why:'Se ingresa a SUNAT · Tratamiento arancelario y se coloca la descripción del producto.'},
+ {s:'Paso 2 · Impuestos',t:'Ad valorem',p:'La partida de las licuadoras paga 6% de ad valorem. Derecho específico, ISC y antidumping son cero.',
+  facts:[['USD '+f2(K.cif),'CIF'],['6%','ad valorem']],fx:'Ad valorem = CIF × tasa',q:'¿Cuánto pagas de ad valorem (USD)?',a:K.adv},
+ {s:'Paso 2 · Impuestos',t:'IPM + IGV',p:'El IPM (2.5%) y el IGV (15.5%) se calculan sobre CIF + ad valorem + D/E + ISC + antidumping.',
+  facts:[['USD '+f2(K.base),'base CIF + AdV'],['2.5%','IPM'],['15.5%','IGV']],fx:'Total impuestos = AdV + IPM + IGV',q:'¿Cuál es el costo total de impuestos (USD)?',a:K.imp},
+ {s:'Paso 3 · Percepción',t:'Percepción del IGV',p:'Es tu primera importación. 1.ª importación paga 10%, importador frecuente 3.5%, bienes usados 5%.',
+  facts:[['USD '+f2(K.cif),'CIF'],['USD '+f2(K.imp),'impuestos'],['10%','tasa']],fx:'Percepción = (CIF + total impuestos) × tasa',q:'¿Cuánto pagas de percepción (USD)?',a:K.perc},
+ {s:'Control aduanero',t:'Sale el semáforo',p:'La DAM fue numerada y SUNAT asigna el canal de control.',
+  q:'Te tocó canal rojo. ¿Qué significa?',o:['Carga liberada sin control','Solo revisión documentaria por ajuste de valor','Revisión documentaria y física de la mercancía','Pago doble de impuestos'],a:2,
+  why:'Canal rojo: revisión documentaria y física (mala clasificación, duda razonable, acta de inmovilización o incautación).'},
+ {s:'Paso 4 · Gastos logísticos',t:'Gastos en tierra',p:'Agente de aduana 200, aforo físico 80, vistos buenos 150, transporte local 300, cuadrilla 100, montacargas 100, custodia 100, almacenaje 120.',
+  fx:'Suma todos los servicios en Perú',q:'¿Cuánto suman los gastos en tierra (USD)?',a:K.gast},
+ {s:'Paso 5 · Costo total',t:'¿Cuánto costó traerlo?',p:'Junta todo lo que pagaste desde China hasta tu almacén.',
+  facts:[['USD '+f2(K.cif),'CIF'],['USD '+f2(K.imp),'impuestos'],['USD '+f2(K.perc),'percepción'],['USD 1,150','gastos en tierra']],
+  fx:'Costo total = CIF + impuestos + percepción + gastos en tierra',q:'¿Cuál es el costo total de importación (USD)?',a:K.total},
+ {s:'Paso 6 · Costo unitario',t:'Costo por licuadora',p:'Divide el costo total entre las unidades importadas.',
+  facts:[['USD '+f2(K.total),'costo total'],['500','unidades']],fx:'Costo unitario = costo total ÷ cantidad',q:'¿Cuánto te cuesta cada licuadora (USD)?',a:K.unit},
+ {s:'Paso 7 · Margen de utilidad',t:'¿Ganaste o perdiste?',p:'Vendes cada licuadora a USD 135 (precio sugerido, 40% o más sobre el costo).',
+  facts:[['USD 135','precio venta'],['500','unidades'],['USD '+f2(K.total),'costo total']],fx:'Margen = venta total − costo total de importación',q:'¿Cuál es tu margen de ganancia (USD)?',a:K.marg}
+];
+
+let st={lv:0,pts:0,tries:0};
+try{const g=JSON.parse(localStorage.getItem('impPro')||'null');if(g&&typeof g.lv==='number')st=g}catch(e){}
+const save=()=>{try{localStorage.setItem('impPro',JSON.stringify(st))}catch(e){}};
+
+const route=$('#route'),len=route.getTotalLength();
+$('#dots').innerHTML=L.map((_,i)=>{const p=route.getPointAtLength(len*(i+1)/(L.length+1));return `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#fff" stroke="#005c96" stroke-width="1.5" id="d${i}"/>`}).join('');
+const moveShip=()=>{const k=Math.min(st.lv,L.length);const p=route.getPointAtLength(len*k/L.length);$('#ship').style.transform=`translate(${p.x}px,${p.y}px)`;
+ L.forEach((_,i)=>$('#d'+i).setAttribute('fill',i<st.lv?'#1f8a4c':'#fff'))};
+function render(){
+ $('#coins').textContent=st.pts+' pts';
+ $('#prog').innerHTML=L.map((_,i)=>`<i class="${i<st.lv?'d':i===st.lv?'c':''}"></i>`).join('');
+ moveShip();
+ const box=$('#level');
+ if(st.lv>=L.length){
+  box.innerHTML=`<div class="card cert"><div class="step">¡Llegaste al Callao!</div><h2>Importación exitosa</h2>
+   <p>Completaste los 7 pasos del proceso de importación de China a Perú.</p><div class="big">${st.pts} pts</div>
+   <p>Margen de ganancia: <b>${usd(K.marg)}</b> · Costo total: <b>${usd(K.total)}</b> (${sol(K.total*3.6)})</p>
+   <p><small>Certificado de práctica · Metodología del Lic. Pedro Maceda · SURETRADE SAC</small></p>
+   <div class="row"><button id="again">Jugar de nuevo</button><button class="alt" id="gosim">Probar el simulador</button></div></div>`;
+  $('#again').onclick=()=>{st={lv:0,pts:0,tries:0};save();render()};$('#gosim').onclick=()=>show('sim');return}
+ const v=L[st.lv];
+ box.innerHTML=`<div class="card"><div class="step">Nivel ${st.lv+1} de ${L.length} · ${v.s}</div><h2>${v.t}</h2><p>${v.p}</p>
+  ${v.facts?`<div class="facts">${v.facts.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`:''}
+  ${v.fx?`<div class="formula" id="fx" hidden>${v.fx}</div>`:''}
+  <div class="q">${v.q}</div>
+  ${v.o?`<div class="opts">${v.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`:
+  `<input id="ans" type="number" inputmode="decimal" step="any" placeholder="Escribe tu respuesta en USD" autocomplete="off">
+   <div class="row"><button id="chk">Comprobar</button>${v.fx?'<button class="alt" id="hint">Ver fórmula</button>':''}</div>`}
+  <div class="msg" id="msg"></div></div>`;
+ const msg=$('#msg');
+ const win=t=>{const gain=Math.max(40,100-st.tries*20);st.pts+=gain;msg.className='msg ok';msg.innerHTML=esc(t)+` +${gain} pts`;
+  st.tries=0;st.lv++;save();$('#coins').textContent=st.pts+' pts';moveShip();
+  $('#prog').innerHTML=L.map((_,i)=>`<i class="${i<st.lv?'d':i===st.lv?'c':''}"></i>`).join('');
+  const b=document.createElement('button');b.textContent=st.lv>=L.length?'Ver resultado':'Siguiente nivel';b.style.marginTop='10px';b.onclick=render;msg.after(b);b.focus()};
+ const fail=t=>{st.tries++;save();msg.className='msg bad';msg.textContent=t};
+ if(v.o){box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+   if(msg.classList.contains('ok'))return;const i=+b.dataset.i;
+   if(i===v.a){b.classList.add('ok');win('¡Correcto! '+v.why)}else{b.classList.add('bad');fail('No es correcto. Inténtalo otra vez.')}})}
+ else{
+  const chk=()=>{if(msg.classList.contains('ok'))return;const x=parseFloat(String($('#ans').value).replace(',','.'));
+   if(isNaN(x)){fail('Escribe un número.');return}
+   if(Math.abs(x-v.a)<=0.6)win('¡Correcto! Respuesta: '+usd(v.a)+'.');
+   else{fail(st.tries>=2?'Casi. La respuesta es '+usd(v.a)+'. Escríbela para continuar.':'No coincide. Revisa la fórmula e inténtalo de nuevo.');const h=$('#fx');if(h)h.hidden=false}};
+  $('#chk').onclick=chk;$('#ans').onkeydown=e=>{if(e.key==='Enter')chk()};
+  const h=$('#hint');if(h)h.onclick=()=>{$('#fx').hidden=false}}
+}
+
+// Simulador
+const ids=['cant','fob','flete','seg','adv','isc','de','ipm','igv','perc','gast','pvp','tc'];
+function sim(){
+ const n={};ids.forEach(k=>n[k]=parseFloat($('#s-'+k).value)||0);
+ const fobT=n.cant*n.fob,cif=fobT+n.flete+n.seg,adv=cif*n.adv/100,b1=cif+adv+n.de,isc=b1*n.isc/100,b2=b1+isc,
+  ipm=b2*n.ipm/100,igv=b2*n.igv/100,imp=adv+n.de+isc+ipm+igv,perc=(cif+imp)*n.perc/100,tot=cif+imp+perc+n.gast,
+  unit=n.cant?tot/n.cant:0,venta=n.pvp*n.cant,marg=venta-tot,pct=tot?marg/tot*100:0;
+ const r=[['FOB total',fobT],['Valor CIF (base imponible)',cif],['Ad valorem',adv],['D/E + antidumping',n.de],['ISC',isc],['IPM',ipm],['IGV',igv],
+  ['Total impuestos',imp],['Percepción',perc],['Gastos en tierra',n.gast],['Costo total de importación',tot],['Costo unitario',unit],['Venta total',venta]];
+ $('#s-out').innerHTML=`<h3>${esc($('#s-merc').value||'Mi importación')}</h3>`+r.map(x=>`<div><span>${x[0]}</span><b>${usd(x[1])}</b></div>`).join('')+
+  `<div><span>Costo total en soles</span><b>${sol(tot*n.tc)}</b></div>
+   <div class="tot"><span>${marg>=0?'Margen de ganancia':'Pérdida'}</span><b style="color:${marg>=0?'var(--ok)':'var(--red)'}">${usd(marg)} · ${f2(pct)}%</b></div>`;
+ try{const o={};ids.concat('merc').forEach(k=>o[k]=$('#s-'+k).value);localStorage.setItem('impSim',JSON.stringify(o))}catch(e){}
+}
+try{const o=JSON.parse(localStorage.getItem('impSim')||'null');if(o)Object.keys(o).forEach(k=>{const e=$('#s-'+k);if(e)e.value=o[k]})}catch(e){}
+document.querySelectorAll('#v-sim input,#v-sim select').forEach(e=>e.addEventListener('input',sim));sim();
+
+$('#g-form').innerHTML=[['Valor CIF','FOB + flete + seguro'],['Ad valorem','CIF × tasa'],['Derecho específico','peso total × tasa'],['ISC','(CIF + AdV + D/E) × tasa'],['Antidumping','cantidad × tasa'],
+ ['IPM','(CIF + AdV + D/E + ISC + AD) × 2.5%'],['IGV','(CIF + AdV + D/E + ISC + AD) × 15.5%'],['Percepción','(CIF + impuestos) × 10% / 3.5% / 5%'],
+ ['Costo total','CIF + impuestos + percepción + gastos'],['Costo unitario','costo total ÷ cantidad'],['Margen','venta total − costo total']]
+ .map(x=>`<div><span>${x[0]}</span><b style="white-space:normal">${x[1]}</b></div>`).join('');
+
+// Pestañas
+function show(v){['juego','sim','guia'].forEach(k=>$('#v-'+k).classList.toggle('hide',k!==v));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+// Instalación (PWA)
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone)$('#dl').classList.add('hide');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+addEventListener('appinstalled',()=>$('#dl').classList.add('hide'));
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const install=async()=>{
+ if(deferred){try{deferred.prompt();const c=await deferred.userChoice;if(c.outcome==='accepted'){$('#dl').classList.add('hide');$('#sp-dl').textContent='✓ App instalada'}}catch(e){}deferred=null;return}
+ $('#sh-and').hidden=isIOS;$('#sh-ios').hidden=!isIOS;
+ $('#sheet').classList.add('on');$('#sh-x').focus()};
+$('#dl').onclick=install;$('#sp-dl').onclick=install;
+if(standalone)$('#sp-dl').classList.add('hide');
+$('#sh-x').onclick=()=>$('#sheet').classList.remove('on');
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+
+$('#sp-go').onclick=()=>{$('#splash').classList.add('out');try{sessionStorage.setItem('sp','1')}catch(e){}};
+try{if(sessionStorage.getItem('sp'))$('#splash').classList.add('out')}catch(e){}
+render();
+}
+</script>
+</body>
+</html>
